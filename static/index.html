@@ -1,0 +1,555 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>飞迅 MD 阅读器</title>
+  <link rel="icon" type="image/png" href="/static/app_icon.png" />
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <div id="app" class="app-shell">
+    <!-- Left Document Sidebar -->
+    <aside id="sidebar" class="sidebar" aria-label="文档列表">
+      <div class="sidebar-brand">
+        <div class="brand-logo" aria-hidden="true">
+          <img src="/static/app_icon.png" alt="飞迅 MD 阅读器" width="26" height="26" style="display:block;object-fit:contain;" />
+        </div>
+        <div class="brand-text">
+          <span class="brand-title">飞迅 MD 阅读器</span>
+        </div>
+      </div>
+
+      <div class="sidebar-search-wrap">
+        <div class="sidebar-search-box">
+          <svg class="icon-sm search-icon" viewBox="0 0 16 16" fill="none">
+            <circle cx="7" cy="7" r="4.8" stroke="currentColor" stroke-width="1.4"/>
+            <path d="M10.7 10.7L14 14" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/>
+          </svg>
+          <input id="sidebar-filter-input" type="text" placeholder="搜索文档 (Ctrl+K)" autocomplete="off" />
+          <button id="btn-open-global-search" class="icon-btn-xs" title="全文搜索 (Ctrl+K)" type="button">
+            <span>全文</span>
+          </button>
+        </div>
+      </div>
+
+      <nav class="sidebar-quick-nav" aria-label="快捷导航">
+        <button class="quick-nav-item active" data-nav="all" type="button">
+          <svg class="icon-sm" viewBox="0 0 16 16" fill="none">
+            <path d="M2.5 3.5C2.5 2.95 2.95 2.5 3.5 2.5H6.5L8 4H12.5C13.05 4 13.5 4.45 13.5 5V12.5C13.5 13.05 13.05 13.5 12.5 13.5H3.5C2.95 13.5 2.5 13.05 2.5 12.5V3.5Z" stroke="currentColor" stroke-width="1.3"/>
+          </svg>
+          <span>全部文档</span>
+          <span id="count-all" class="nav-badge">0</span>
+        </button>
+        <button class="quick-nav-item" data-nav="recent" type="button">
+          <svg class="icon-sm" viewBox="0 0 16 16" fill="none">
+            <circle cx="8" cy="8" r="5.5" stroke="currentColor" stroke-width="1.3"/>
+            <path d="M8 4.8V8.2L10.3 9.6" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/>
+          </svg>
+          <span>最近阅读</span>
+          <span id="count-recent" class="nav-badge">0</span>
+        </button>
+        <button class="quick-nav-item" data-nav="favorites" type="button">
+          <svg class="icon-sm" viewBox="0 0 16 16" fill="none">
+            <path d="M8 2.2L9.75 5.75L13.66 6.32L10.83 9.08L11.5 12.98L8 11.14L4.5 12.98L5.17 9.08L2.34 6.32L6.25 5.75L8 2.2Z" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/>
+          </svg>
+          <span>我的收藏</span>
+          <span id="count-fav" class="nav-badge">0</span>
+        </button>
+        <button id="btn-nav-convert" class="quick-nav-item" type="button">
+          <svg class="icon-sm" viewBox="0 0 16 16" fill="none">
+            <path d="M3 5H11.5M11.5 5L9.2 2.7M11.5 5L9.2 7.3M13 11H4.5M4.5 11L6.8 8.7M4.5 11L6.8 13.3" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+          <span>格式转换转 MD</span>
+        </button>
+      </nav>
+
+      <div class="sidebar-section-header">
+        <span id="workspace-label" class="section-title" title="">我的文档库</span>
+        <div class="section-actions">
+          <button id="btn-new-doc" class="icon-btn-sm" title="新建 Markdown 文档" type="button">
+            <svg class="icon-sm" viewBox="0 0 16 16" fill="none">
+              <path d="M8 3V13M3 8H13" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+            </svg>
+          </button>
+          <button id="btn-switch-folder" class="icon-btn-sm" title="打开/切换本地文档库文件夹" type="button">
+            <svg class="icon-sm" viewBox="0 0 16 16" fill="none">
+              <path d="M2 4.5C2 3.67 2.67 3 3.5 3H6.3L7.8 4.5H12.5C13.33 4.5 14 5.17 14 6V12C14 12.83 13.33 13.5 12.5 13.5H3.5C2.67 13.5 2 12.83 2 12V4.5Z" stroke="currentColor" stroke-width="1.3"/>
+            </svg>
+          </button>
+          <button id="btn-open-single-md" class="icon-btn-sm" title="打开单个外部 MD 文件" type="button">
+            <svg class="icon-sm" viewBox="0 0 16 16" fill="none">
+              <path d="M4 2.5H9.5L12.5 5.5V13.5H4V2.5Z" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/>
+              <path d="M9.5 2.5V5.5H12.5" stroke="currentColor" stroke-width="1.3"/>
+            </svg>
+          </button>
+          <button id="btn-refresh-ws" class="icon-btn-sm" title="刷新文档列表" type="button">
+            <svg class="icon-sm" viewBox="0 0 16 16" fill="none">
+              <path d="M13 8A5 5 0 1 1 11.4 4.3M13 2.5V5.2H10.3" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </button>
+        </div>
+      </div>
+
+      <div id="doc-list-container" class="doc-list-scroll" role="tree" aria-label="文件树"></div>
+    </aside>
+
+    <div id="resizer-left" class="pane-resizer" title="拖动调整文档列表宽度"></div>
+
+    <!-- Middle-Left Outline & Paragraph Jump Pane -->
+    <aside id="outline-pane" class="outline-pane" aria-label="目录与段落定位">
+      <div class="outline-topbar">
+        <button id="btn-collapse-outline" class="icon-btn-sm" title="收起目录栏" type="button">
+          <svg class="icon-sm" viewBox="0 0 16 16" fill="none">
+            <path d="M7.5 4L3.5 8L7.5 12M12.5 4L8.5 8L12.5 12" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </button>
+        <div class="outline-tabs" role="tablist">
+          <button id="tab-outline" class="outline-tab active" role="tab" aria-selected="true" type="button">目录</button>
+          <button id="tab-blocks" class="outline-tab" role="tab" aria-selected="false" type="button">段落</button>
+        </div>
+      </div>
+
+      <div id="outline-doc-title" class="outline-doc-title">未选择文档</div>
+
+      <div id="blocks-filter-wrap" class="blocks-filter-wrap hidden">
+        <input id="blocks-filter-input" type="text" placeholder="筛选段落、表格或代码..." autocomplete="off" />
+      </div>
+
+      <div id="outline-list" class="outline-scroll"></div>
+      <div id="blocks-list" class="outline-scroll hidden"></div>
+    </aside>
+
+    <div id="resizer-mid" class="pane-resizer" title="拖动调整目录宽度"></div>
+
+    <!-- Main Right Reading & Editing Area -->
+    <main id="main-area" class="main-area">
+      <header class="doc-topbar">
+        <div class="topbar-left">
+          <button id="btn-toggle-sidebar" class="icon-btn-sm" title="显示/隐藏文档列表" type="button">
+            <svg class="icon-sm" viewBox="0 0 16 16" fill="none">
+              <rect x="2" y="2.5" width="12" height="11" rx="1.8" stroke="currentColor" stroke-width="1.3"/>
+              <path d="M6 2.5V13.5" stroke="currentColor" stroke-width="1.3"/>
+            </svg>
+          </button>
+          <button id="btn-restore-outline" class="icon-btn-sm hidden" title="展开目录与段落定位" type="button">
+            <svg class="icon-sm" viewBox="0 0 16 16" fill="none">
+              <path d="M3 4.5H13M3 8H10.5M3 11.5H12" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/>
+            </svg>
+          </button>
+          <div id="file-menu-wrap" class="file-menu-wrap">
+            <button id="btn-file-menu" class="btn-file-menu" type="button">文件 ▾</button>
+            <div id="file-menu-popover" class="file-menu-popover hidden" role="menu">
+              <button class="file-menu-item" data-cmd="new_doc" type="button"><span>新建文档</span><kbd class="menu-kbd" data-shortcut-key="new_doc">Ctrl+N</kbd></button>
+              <button class="file-menu-item" data-cmd="open_doc" type="button"><span>打开本地文件...</span><kbd class="menu-kbd" data-shortcut-key="open_doc">Ctrl+O</kbd></button>
+              <button class="file-menu-item" data-cmd="switch_folder" type="button"><span>切换文档库文件夹...</span><kbd class="menu-kbd"></kbd></button>
+              <div class="popover-divider"></div>
+              <button class="file-menu-item" data-cmd="save" type="button"><span>保存</span><kbd class="menu-kbd" data-shortcut-key="save">Ctrl+S</kbd></button>
+              <button class="file-menu-item" data-cmd="save_as" type="button"><span>另存为...</span><kbd class="menu-kbd" data-shortcut-key="save_as">Ctrl+Shift+S</kbd></button>
+              <button class="file-menu-item" data-cmd="rename_doc" type="button"><span>重命名当前文档...</span><kbd class="menu-kbd"></kbd></button>
+              <button class="file-menu-item" data-cmd="export_html" type="button"><span>导出为独立 HTML</span><kbd class="menu-kbd" data-shortcut-key="export_html">Ctrl+E</kbd></button>
+              <button class="file-menu-item" data-cmd="open_convert" type="button"><span>格式转换转 MD...</span><kbd class="menu-kbd" data-shortcut-key="open_convert">Ctrl+Shift+I</kbd></button>
+              <div class="popover-divider"></div>
+              <button class="file-menu-item" data-cmd="undo" type="button"><span>撤销</span><kbd class="menu-kbd" data-shortcut-key="undo">Ctrl+Z</kbd></button>
+              <button class="file-menu-item" data-cmd="redo" type="button"><span>重做</span><kbd class="menu-kbd" data-shortcut-key="redo">Ctrl+Y</kbd></button>
+              <div class="popover-divider"></div>
+              <button class="file-menu-item" data-cmd="shortcuts_settings" type="button"><span>快捷键设置...</span><kbd class="menu-kbd" data-shortcut-key="shortcuts_settings">Ctrl+,</kbd></button>
+              <button class="file-menu-item" data-cmd="file_associations" type="button"><span>关联文件格式...</span><kbd class="menu-kbd"></kbd></button>
+            </div>
+          </div>
+          <div class="doc-meta-stack">
+            <div class="breadcrumb-row">
+              <span id="doc-breadcrumb" class="breadcrumb-text">文档库</span>
+              <button id="btn-favorite-doc" class="icon-btn-xs star-btn" title="收藏文档" type="button">☆</button>
+              <span id="unsaved-dot" class="unsaved-dot hidden" title="有未保存修改">● 未保存</span>
+            </div>
+            <div id="doc-submeta" class="doc-submeta">选择左侧文档开始阅读</div>
+          </div>
+        </div>
+
+        <div class="topbar-right">
+          <button id="btn-open-convert" class="btn-primary-feishu" type="button">
+            <svg class="icon-sm" viewBox="0 0 16 16" fill="none">
+              <path d="M3 5H11.5M11.5 5L9.2 2.7M11.5 5L9.2 7.3M13 11H4.5M4.5 11L6.8 8.7M4.5 11L6.8 13.3" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+            <span>格式转换</span>
+          </button>
+
+          <div class="mode-switcher" role="group" aria-label="视图模式">
+            <button id="mode-read" class="mode-btn active" data-mode="read" type="button">阅读</button>
+            <button id="mode-split" class="mode-btn" data-mode="split" type="button">分屏</button>
+            <button id="mode-source" class="mode-btn" data-mode="source" type="button">源码</button>
+          </div>
+
+          <button id="btn-save-doc" class="btn-secondary hidden" title="保存 (Ctrl+S)" type="button">保存</button>
+
+          <button id="btn-find-in-doc" class="icon-btn-sm" title="文档内查找 (Ctrl+F)" type="button">
+            <svg class="icon-sm" viewBox="0 0 16 16" fill="none">
+              <circle cx="7" cy="7" r="4.5" stroke="currentColor" stroke-width="1.35"/>
+              <path d="M10.5 10.5L13.8 13.8" stroke="currentColor" stroke-width="1.35" stroke-linecap="round"/>
+            </svg>
+          </button>
+
+          <div class="settings-dropdown-wrap">
+            <button id="btn-view-settings" class="icon-btn-sm" title="阅读设置与更多操作" type="button">
+              <svg class="icon-sm" viewBox="0 0 16 16" fill="none">
+                <circle cx="3.5" cy="8" r="1.2" fill="currentColor"/>
+                <circle cx="8" cy="8" r="1.2" fill="currentColor"/>
+                <circle cx="12.5" cy="8" r="1.2" fill="currentColor"/>
+              </svg>
+            </button>
+            <div id="settings-popover" class="settings-popover hidden">
+              <div class="popover-group">
+                <div class="popover-label">页面宽度</div>
+                <div class="segmented-row">
+                  <button class="seg-opt" data-pref="width_mode" data-val="wide" type="button">宽屏</button>
+                  <button class="seg-opt" data-pref="width_mode" data-val="standard" type="button">标准</button>
+                </div>
+              </div>
+              <div class="popover-group">
+                <div class="popover-label">字体大小</div>
+                <div class="segmented-row">
+                  <button class="seg-opt" data-pref="font_size" data-val="sm" type="button">小</button>
+                  <button class="seg-opt" data-pref="font_size" data-val="md" type="button">中</button>
+                  <button class="seg-opt" data-pref="font_size" data-val="lg" type="button">大</button>
+                </div>
+              </div>
+              <div class="popover-group">
+                <div class="popover-label">外观主题</div>
+                <div class="segmented-row">
+                  <button class="seg-opt" data-pref="theme" data-val="light" type="button">浅色</button>
+                  <button class="seg-opt" data-pref="theme" data-val="dark" type="button">深色</button>
+                </div>
+              </div>
+              <div class="popover-divider"></div>
+              <button id="btn-open-shortcuts" class="popover-action" type="button">快捷键设置...</button>
+              <button id="btn-open-assoc" class="popover-action" type="button">关联文件格式...</button>
+              <button id="btn-export-html" class="popover-action" type="button">导出为独立 HTML</button>
+              <button id="btn-reveal-file" class="popover-action" type="button">在资源管理器中显示</button>
+            </div>
+          </div>
+        </div>
+      </header>
+
+      <!-- Floating In-Doc Find Bar -->
+      <div id="find-bar" class="find-bar hidden">
+        <input id="find-input" type="text" placeholder="在当前文档中查找..." autocomplete="off" />
+        <span id="find-counter" class="find-counter">0 / 0</span>
+        <button id="find-prev" class="icon-btn-xs" title="上一个 (Shift+Enter)" type="button">↑</button>
+        <button id="find-next" class="icon-btn-xs" title="下一个 (Enter)" type="button">↓</button>
+        <button id="find-close" class="icon-btn-xs" title="关闭 (Esc)" type="button">✕</button>
+      </div>
+
+      <!-- Direct WYSIWYG Toolbar for Reading Mode -->
+      <div id="wysiwyg-toolbar" class="wysiwyg-toolbar" aria-label="阅读直接编辑工具栏">
+        <button id="wy-undo" class="ed-tool" title="撤销" type="button">撤销</button>
+        <button id="wy-redo" class="ed-tool" title="重做" type="button">重做</button>
+        <span class="ed-sep"></span>
+        <button class="ed-tool wy-btn" data-wy-block="p" title="正文段落" type="button">正文</button>
+        <button class="ed-tool wy-btn" data-wy-block="h1" title="一级标题" type="button">H1</button>
+        <button class="ed-tool wy-btn" data-wy-block="h2" title="二级标题" type="button">H2</button>
+        <button class="ed-tool wy-btn" data-wy-block="h3" title="三级标题" type="button">H3</button>
+        <button class="ed-tool wy-btn" data-wy-block="h4" title="四级标题" type="button">H4</button>
+        <span class="ed-sep"></span>
+        <button class="ed-tool wy-btn" data-wy-cmd="bold" title="加粗" type="button"><b>B</b></button>
+        <button class="ed-tool wy-btn" data-wy-cmd="italic" title="斜体" type="button"><i>I</i></button>
+        <button class="ed-tool wy-btn" data-wy-cmd="strikeThrough" title="删除线" type="button"><s>S</s></button>
+        <button class="ed-tool wy-btn" data-wy-cmd="underline" title="下划线" type="button"><u>U</u></button>
+        <button class="ed-tool wy-btn" data-wy-action="highlight" title="高亮标记" type="button">高亮</button>
+        <button class="ed-tool wy-btn" data-wy-action="code" title="行内代码" type="button">&lt;/&gt;</button>
+        <button class="ed-tool wy-btn" data-wy-cmd="removeFormat" title="清除格式" type="button">清除格式</button>
+        <span class="ed-sep"></span>
+        <button class="ed-tool wy-btn" data-wy-cmd="insertUnorderedList" title="无序列表" type="button">• 列表</button>
+        <button class="ed-tool wy-btn" data-wy-cmd="insertOrderedList" title="有序列表" type="button">1. 列表</button>
+        <button class="ed-tool wy-btn" data-wy-action="task" title="待办任务" type="button">☑ 任务</button>
+        <button class="ed-tool wy-btn" data-wy-action="quote" title="引用" type="button">引用</button>
+        <button class="ed-tool wy-btn" data-wy-action="callout" title="提示卡片" type="button">提示</button>
+        <button class="ed-tool wy-btn" data-wy-action="hr" title="分割线" type="button">分割线</button>
+        <span class="ed-sep"></span>
+        <button id="wy-link" class="ed-tool" title="插入链接" type="button">链接</button>
+        <button id="wy-image" class="ed-tool" title="插入图片" type="button">图片</button>
+        <button class="ed-tool wy-btn" data-wy-action="codeblock" title="插入代码块" type="button">代码块</button>
+        <div class="ed-dropdown-wrap">
+          <button id="wy-table-menu-btn" class="ed-tool" title="插入表格" type="button">表格 ▾</button>
+          <div id="wy-table-menu" class="ed-dropdown-menu hidden">
+            <button class="ed-drop-opt" data-wy-tbl="2x2" type="button">2 × 2 表格</button>
+            <button class="ed-drop-opt" data-wy-tbl="3x3" type="button">3 × 3 表格</button>
+            <button class="ed-drop-opt" data-wy-tbl="4x4" type="button">4 × 4 表格</button>
+            <button class="ed-drop-opt" data-wy-tbl="5x4" type="button">5 × 4 表格</button>
+          </div>
+        </div>
+        <button id="wy-date" class="ed-tool" title="插入时间" type="button">时间</button>
+        <button id="wy-toggle-replace" class="ed-tool" title="查找与替换" type="button">查找替换</button>
+        <span class="wy-edit-tip">可直接点击下方正文编辑</span>
+      </div>
+
+      <div id="wy-replace-bar" class="ed-replace-bar hidden">
+        <input id="wy-find-input" type="text" placeholder="查找文本..." autocomplete="off" />
+        <input id="wy-replace-input" type="text" placeholder="替换为..." autocomplete="off" />
+        <button id="wy-find-next" class="btn-secondary btn-xs" type="button">查找下一个</button>
+        <button id="wy-replace-one" class="btn-secondary btn-xs" type="button">替换当前</button>
+        <button id="wy-replace-all" class="btn-primary-feishu btn-xs" type="button">全部替换</button>
+        <button id="wy-replace-close" class="icon-btn-xs" title="关闭 (Esc)" type="button">✕</button>
+      </div>
+
+      <!-- Content Workspace: Reader and/or Editor -->
+      <div id="workspace-body" class="workspace-body mode-read">
+        <section id="editor-pane" class="editor-pane hidden" aria-label="Markdown 编辑器">
+          <div class="editor-toolbar">
+            <button id="ed-undo" class="ed-tool" title="撤销 (Ctrl+Z)" type="button">撤销</button>
+            <button id="ed-redo" class="ed-tool" title="重做 (Ctrl+Y)" type="button">重做</button>
+            <span class="ed-sep"></span>
+            <button class="ed-tool" data-insert="# " title="一级标题" type="button">H1</button>
+            <button class="ed-tool" data-insert="## " title="二级标题" type="button">H2</button>
+            <button class="ed-tool" data-insert="### " title="三级标题" type="button">H3</button>
+            <button class="ed-tool" data-insert="#### " title="四级标题" type="button">H4</button>
+            <span class="ed-sep"></span>
+            <button class="ed-tool" data-wrap="**" title="加粗 (Ctrl+B)" type="button"><b>B</b></button>
+            <button class="ed-tool" data-wrap="*" title="斜体 (Ctrl+I)" type="button"><i>I</i></button>
+            <button class="ed-tool" data-wrap="~~" title="删除线" type="button"><s>S</s></button>
+            <button class="ed-tool" data-wrap-html="u" title="下划线" type="button"><u>U</u></button>
+            <button class="ed-tool" data-wrap-html="mark" title="高亮标记" type="button">高亮</button>
+            <button class="ed-tool" data-wrap="`" title="行内代码" type="button">&lt;/&gt;</button>
+            <button id="ed-clear-fmt" class="ed-tool" title="清除选中文字格式" type="button">清除格式</button>
+            <span class="ed-sep"></span>
+            <button class="ed-tool" data-insert="- " title="无序列表" type="button">• 列表</button>
+            <button class="ed-tool" data-insert="1. " title="有序列表" type="button">1. 列表</button>
+            <button class="ed-tool" data-insert="- [ ] " title="待办任务" type="button">☑ 任务</button>
+            <button class="ed-tool" data-insert="> " title="引用块" type="button">引用</button>
+            <button class="ed-tool" data-block="callout" title="提示卡片" type="button">提示</button>
+            <button class="ed-tool" data-block="hr" title="分割线" type="button">分割线</button>
+            <span class="ed-sep"></span>
+            <button id="ed-insert-link" class="ed-tool" title="插入超链接" type="button">链接</button>
+            <button id="ed-insert-image" class="ed-tool" title="上传/插入本地图片" type="button">图片</button>
+            <button class="ed-tool" data-block="code" title="插入代码块" type="button">代码块</button>
+            <div class="ed-dropdown-wrap">
+              <button id="ed-table-menu-btn" class="ed-tool" title="插入表格" type="button">表格 ▾</button>
+              <div id="ed-table-menu" class="ed-dropdown-menu hidden">
+                <button class="ed-drop-opt" data-tbl="2x2" type="button">2 × 2 表格</button>
+                <button class="ed-drop-opt" data-tbl="3x3" type="button">3 × 3 表格</button>
+                <button class="ed-drop-opt" data-tbl="4x4" type="button">4 × 4 表格</button>
+                <button class="ed-drop-opt" data-tbl="5x4" type="button">5 × 4 表格</button>
+              </div>
+            </div>
+            <button id="ed-insert-date" class="ed-tool" title="插入当前日期时间" type="button">时间</button>
+            <button id="ed-toggle-replace" class="ed-tool" title="编辑器查找与替换 (Ctrl+H)" type="button">查找替换</button>
+          </div>
+          <div id="ed-replace-bar" class="ed-replace-bar hidden">
+            <input id="ed-find-input" type="text" placeholder="查找文本..." autocomplete="off" />
+            <input id="ed-replace-input" type="text" placeholder="替换为..." autocomplete="off" />
+            <button id="ed-find-prev" class="btn-secondary btn-xs" type="button">上一个</button>
+            <button id="ed-find-next" class="btn-secondary btn-xs" type="button">下一个</button>
+            <button id="ed-replace-one" class="btn-secondary btn-xs" type="button">替换</button>
+            <button id="ed-replace-all" class="btn-primary-feishu btn-xs" type="button">全部替换</button>
+            <button id="ed-replace-close" class="icon-btn-xs" title="关闭 (Esc)" type="button">✕</button>
+          </div>
+          <textarea id="md-editor" spellcheck="false" placeholder="在此输入 Markdown 内容..."></textarea>
+          <div class="editor-statusbar">
+            <span id="editor-cursor-info">第 1 行，第 1 列</span>
+            <span id="editor-count-info">0 字 · 1 行</span>
+          </div>
+          <input id="ed-image-file-input" type="file" accept=".png,.jpg,.jpeg,.gif,.webp,.svg,.bmp" class="hidden" />
+        </section>
+
+        <section id="reader-scroll" class="reader-scroll" aria-label="Markdown 阅读区域">
+          <article id="reader-content" class="reader-content width-wide font-md"></article>
+          <div id="empty-state" class="empty-state hidden">
+            <div class="empty-icon">📄</div>
+            <h3>暂无打开的文档</h3>
+            <p>请在左侧文档列表中选择一个 .md 文件，或点击「格式转换」把 txt、docx、pdf 等文件转为 Markdown。</p>
+          </div>
+        </section>
+      </div>
+    </main>
+  </div>
+
+  <!-- Global Drag & Drop Overlay -->
+  <div id="drop-overlay" class="drop-overlay hidden">
+    <div class="drop-overlay-card">
+      <div class="drop-icon">📥</div>
+      <h3>释放文件以打开或转换为 Markdown</h3>
+      <p>支持 .md 直接打开，以及 .txt / .docx / .html / .pdf / .xlsx / .csv 自动转换</p>
+    </div>
+  </div>
+
+  <!-- Format Conversion Modal -->
+  <div id="convert-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="convert-modal-title">
+    <div class="modal-card modal-lg">
+      <div class="modal-header">
+        <h2 id="convert-modal-title">格式转换（转为 Markdown）</h2>
+        <button class="modal-close icon-btn-sm" data-close-modal="convert-modal" type="button">✕</button>
+      </div>
+      <div class="modal-body">
+        <div id="convert-dropzone" class="convert-dropzone">
+          <div class="dz-icon">⇄</div>
+          <div class="dz-title">拖拽文件到这里，或点击选择文件</div>
+          <div class="dz-sub">支持格式：.txt、.docx、.html/.htm、.pdf、.xlsx、.csv（支持批量转换）</div>
+          <button id="btn-pick-convert-files" class="btn-primary-feishu" type="button">选择文件</button>
+          <input id="convert-file-input" type="file" multiple accept=".txt,.docx,.html,.htm,.pdf,.xlsx,.csv" class="hidden" />
+        </div>
+
+        <div class="convert-options">
+          <div class="opt-row">
+            <span class="opt-label">输出目录：</span>
+            <span id="convert-output-dir" class="opt-path"></span>
+            <button id="btn-change-output-dir" class="btn-ghost-sm hidden" type="button">更改目录</button>
+          </div>
+          <div class="opt-checks">
+            <label class="checkbox-label">
+              <input id="opt-smart-headings" type="checkbox" checked />
+              <span>TXT 智能识别章节标题（如「第一章」「一、」）</span>
+            </label>
+            <label class="checkbox-label">
+              <input id="opt-auto-open" type="checkbox" checked />
+              <span>转换完成后自动打开首个文档</span>
+            </label>
+          </div>
+        </div>
+
+        <div id="convert-queue-wrap" class="convert-queue-wrap hidden">
+          <div class="queue-header">
+            <span>待转换文件 (<span id="convert-queue-count">0</span>)</span>
+            <button id="btn-clear-queue" class="btn-ghost-sm" type="button">清空列表</button>
+          </div>
+          <ul id="convert-queue-list" class="convert-list"></ul>
+        </div>
+
+        <div id="convert-results-wrap" class="convert-queue-wrap hidden">
+          <div class="queue-header">
+            <span>转换结果</span>
+          </div>
+          <ul id="convert-results-list" class="convert-list"></ul>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn-secondary" data-close-modal="convert-modal" type="button">关闭</button>
+        <button id="btn-start-convert" class="btn-primary-feishu" type="button" disabled>开始转换为 Markdown</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Global Search Modal (Ctrl+K) -->
+  <div id="search-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-label="全文搜索">
+    <div class="modal-card modal-md">
+      <div class="search-modal-input-row">
+        <svg class="icon-sm" viewBox="0 0 16 16" fill="none">
+          <circle cx="7" cy="7" r="4.8" stroke="currentColor" stroke-width="1.4"/>
+          <path d="M10.7 10.7L14 14" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/>
+        </svg>
+        <input id="global-search-input" type="text" placeholder="搜索当前文档库中的标题或正文内容..." autocomplete="off" />
+        <button class="modal-close icon-btn-xs" data-close-modal="search-modal" type="button">关闭</button>
+      </div>
+      <div id="global-search-results" class="global-search-results">
+        <div class="search-hint">输入关键词搜索全库文档</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Input Modal (New / Rename Doc) -->
+  <div id="input-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="modal-card modal-sm">
+      <div class="modal-header">
+        <h2 id="input-modal-title">新建文档</h2>
+        <button class="modal-close icon-btn-sm" data-close-modal="input-modal" type="button">✕</button>
+      </div>
+      <div class="modal-body">
+        <label id="input-modal-label" class="field-label" for="input-modal-field">文档名称</label>
+        <input id="input-modal-field" class="text-input" type="text" autocomplete="off" />
+        <div id="input-modal-error" class="field-error hidden"></div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn-secondary" data-close-modal="input-modal" type="button">取消</button>
+        <button id="input-modal-confirm" class="btn-primary-feishu" type="button">确定</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Confirm Modal (Delete Doc) -->
+  <div id="confirm-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="modal-card modal-sm">
+      <div class="modal-header">
+        <h2 id="confirm-modal-title">确认删除</h2>
+        <button class="modal-close icon-btn-sm" data-close-modal="confirm-modal" type="button">✕</button>
+      </div>
+      <div class="modal-body">
+        <p id="confirm-modal-msg" class="confirm-msg"></p>
+      </div>
+      <div class="modal-footer">
+        <button class="btn-secondary" data-close-modal="confirm-modal" type="button">取消</button>
+        <button id="confirm-modal-ok" class="btn-danger" type="button">删除</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Link Insert Modal -->
+  <div id="link-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="modal-card modal-sm">
+      <div class="modal-header">
+        <h2>插入超链接</h2>
+        <button class="modal-close icon-btn-sm" data-close-modal="link-modal" type="button">✕</button>
+      </div>
+      <div class="modal-body">
+        <label class="field-label" for="link-text-field">显示文字</label>
+        <input id="link-text-field" class="text-input" type="text" placeholder="链接说明文字" autocomplete="off" />
+        <label class="field-label" for="link-url-field" style="margin-top: 10px;">链接地址</label>
+        <input id="link-url-field" class="text-input" type="text" placeholder="https://example.com" autocomplete="off" />
+      </div>
+      <div class="modal-footer">
+        <button class="btn-secondary" data-close-modal="link-modal" type="button">取消</button>
+        <button id="link-modal-confirm" class="btn-primary-feishu" type="button">插入</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Shortcuts Settings Modal -->
+  <div id="shortcuts-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="shortcuts-modal-title">
+    <div class="modal-card modal-md">
+      <div class="modal-header">
+        <h2 id="shortcuts-modal-title">快捷键设置</h2>
+        <button class="modal-close icon-btn-sm" data-close-modal="shortcuts-modal" type="button">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="shortcuts-hint">点击右侧快捷键按钮，然后按下新的组合键（如 Ctrl+Shift+K）即可修改，按 Esc 取消录入。</div>
+        <div id="shortcuts-list" class="shortcuts-list"></div>
+      </div>
+      <div class="modal-footer">
+        <button id="btn-reset-shortcuts" class="btn-secondary" type="button">恢复默认快捷键</button>
+        <button class="btn-primary-feishu" data-close-modal="shortcuts-modal" type="button">完成</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- File Associations Modal -->
+  <div id="assoc-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="assoc-modal-title">
+    <div class="modal-card modal-md">
+      <div class="modal-header">
+        <h2 id="assoc-modal-title">关联文件格式（双击直接打开）</h2>
+        <button class="modal-close icon-btn-sm" data-close-modal="assoc-modal" type="button">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="assoc-hint">勾选需要默认用「飞迅 MD 阅读器」打开的文件格式。保存后在资源管理器中双击对应格式文件即可直接打开阅读与编辑。</div>
+        <div id="assoc-list" class="assoc-list"></div>
+        <div id="assoc-conflict-tip" class="assoc-conflict-tip hidden">
+          <span>检测到部分格式已被 Windows 系统「默认应用」锁定为其他程序。保存注册表关联后，可点击右侧按钮在系统设置中一键设为默认。</span>
+          <button id="btn-open-default-apps" class="btn-secondary btn-xs" type="button">打开系统默认应用设置</button>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button id="btn-assoc-select-md" class="btn-secondary" type="button">全选 Markdown 格式</button>
+        <button class="btn-secondary" data-close-modal="assoc-modal" type="button">取消</button>
+        <button id="btn-save-assoc" class="btn-primary-feishu" type="button">保存关联设置</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Image Lightbox -->
+  <div id="lightbox" class="lightbox hidden" role="dialog" aria-modal="true">
+    <img id="lightbox-img" src="" alt="图片预览" />
+  </div>
+
+  <!-- Toast Container -->
+  <div id="toast-container" class="toast-container" aria-live="polite"></div>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>

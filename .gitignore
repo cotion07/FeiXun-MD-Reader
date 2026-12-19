@@ -1,0 +1,8 @@
+__pycache__/
+*.py[cod]
+build/
+dist/
+*.spec
+*.exe
+.config.json
+docs/爆款标题与文案.md
