@@ -3,7 +3,7 @@
   <h1>飞迅 MD 阅读器</h1>
   <p><strong>仿飞书云文档风格的轻量 Windows Markdown 阅读、直接编辑与多格式转换工具</strong></p>
   <p>
-    <a href="https://github.com/cotion07/FeiXun-MD-Reader/releases/latest"><img src="https://img.shields.io/badge/version-v1.2.0-2563EB?style=flat-square" alt="Version" /></a>
+    <a href="https://github.com/cotion07/FeiXun-MD-Reader/releases/latest"><img src="https://img.shields.io/badge/version-v1.2.1-2563EB?style=flat-square" alt="Version" /></a>
     <img src="https://img.shields.io/badge/platform-Windows%2010%2F11-0EA5E9?style=flat-square" alt="Platform" />
     <img src="https://img.shields.io/badge/license-MIT-10B981?style=flat-square" alt="License" />
     <img src="https://img.shields.io/badge/language-%E7%AE%80%E4%BD%93%E4%B8%AD%E6%96%87-3370FF?style=flat-square" alt="Language" />

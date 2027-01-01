@@ -152,6 +152,16 @@ def get_associations_status(
     }
 
 
+def get_active_allowed_exts(classes_root: str = DEFAULT_CLASSES_ROOT) -> set[str]:
+    """Return lowercase extensions allowed in the sidebar: always .md plus associated formats."""
+    allowed = {".md"}
+    status = get_associations_status(classes_root=classes_root, check_user_choice=False)
+    for item in status.get("formats", []):
+        if item.get("associated"):
+            allowed.add(item["ext"].lower())
+    return allowed
+
+
 def apply_associations(
     selected_exts: list[str],
     classes_root: str = DEFAULT_CLASSES_ROOT,

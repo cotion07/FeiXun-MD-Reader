@@ -2201,6 +2201,9 @@
       );
       const data = await apiPost("/api/associations", { extensions: selected });
       renderAssocList(data);
+      if (data.state) {
+        ingestServerState(data.state);
+      }
       if (data.has_user_choice_conflict) {
         showToast("已写入关联，请在系统「默认应用」中确认设为默认");
       } else {

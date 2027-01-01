@@ -1,6 +1,6 @@
 ﻿; 飞迅 MD 阅读器 Inno Setup 6 全中文安装脚本（支持安装时勾选文件格式关联）
 #define MyAppName "飞迅 MD 阅读器"
-#define MyAppVersion "1.2.0"
+#define MyAppVersion "1.2.1"
 #define MyAppPublisher "飞迅软件"
 #define MyAppExeName "飞迅MD阅读器.exe"
 #define MyProgId "FeiXunMDReader.Document"

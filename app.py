@@ -138,7 +138,8 @@ class AppContext:
         snap = self.store.get_snapshot()
         ws = self.store.get_workspace_dir()
         favs = set(snap["favorites"])
-        scan = workspace_service.scan_workspace(ws, favs)
+        allowed_exts = file_assoc.get_active_allowed_exts()
+        scan = workspace_service.scan_workspace(ws, favs, allowed_exts=allowed_exts, recursive=False)
         return {
             "app_name": APP_NAME,
             "is_desktop": self.is_desktop,
@@ -376,7 +377,8 @@ def make_handler(ctx: AppContext) -> type[BaseHTTPRequestHandler]:
                 if route == "/api/search":
                     q = qs.get("q", [""])[0]
                     ws = ctx.store.get_workspace_dir()
-                    results = workspace_service.search_workspace(ws, q)
+                    allowed_exts = file_assoc.get_active_allowed_exts()
+                    results = workspace_service.search_workspace(ws, q, allowed_exts=allowed_exts)
                     self._send_json(HTTPStatus.OK, {"ok": True, "results": results})
                     return
                 if route == "/api/associations":
@@ -495,6 +497,7 @@ def make_handler(ctx: AppContext) -> type[BaseHTTPRequestHandler]:
                         raise ValueError("extensions 必须是列表")
                     status = file_assoc.apply_associations([str(x) for x in exts])
                     status["ok"] = True
+                    status["state"] = ctx.build_state_payload()
                     self._send_json(HTTPStatus.OK, status)
                     return
 

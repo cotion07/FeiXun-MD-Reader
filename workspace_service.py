@@ -41,9 +41,15 @@ def validate_path_in_workspace(
     return real_target
 
 
-def scan_workspace(root_dir: str, favorites: set[str] | None = None) -> dict[str, Any]:
-    """Scan workspace directory for Markdown files and return tree + flat doc list."""
+def scan_workspace(
+    root_dir: str,
+    favorites: set[str] | None = None,
+    allowed_exts: set[str] | None = None,
+    recursive: bool = False,
+) -> dict[str, Any]:
+    """Scan workspace directory for allowed document files (non-recursive by default)."""
     fav_set = {normalize_path(p) for p in (favorites or set())}
+    active_exts = {e.lower() for e in allowed_exts} if allowed_exts is not None else {".md"}
     abs_root = normalize_path(root_dir)
     docs: list[dict[str, Any]] = []
 
@@ -56,19 +62,23 @@ def scan_workspace(root_dir: str, favorites: set[str] | None = None) -> dict[str
         except OSError:
             entries = []
 
-        dirs = [
-            e
-            for e in entries
-            if e.is_dir(follow_symlinks=False)
-            and not e.name.startswith(".")
-            and e.name not in IGNORED_DIRS
-            and not e.name.endswith("_assets")
-        ]
+        dirs = (
+            [
+                e
+                for e in entries
+                if e.is_dir(follow_symlinks=False)
+                and not e.name.startswith(".")
+                and e.name not in IGNORED_DIRS
+                and not e.name.endswith("_assets")
+            ]
+            if recursive
+            else []
+        )
         files = [
             e
             for e in entries
             if e.is_file(follow_symlinks=False)
-            and os.path.splitext(e.name)[1].lower() in ALLOWED_MD_EXTS
+            and os.path.splitext(e.name)[1].lower() in active_exts
         ]
 
         dirs.sort(key=lambda e: _natural_key(e.name))
@@ -77,7 +87,8 @@ def scan_workspace(root_dir: str, favorites: set[str] | None = None) -> dict[str
         for d in dirs:
             sub_rel = f"{rel_prefix}/{d.name}" if rel_prefix else d.name
             sub_node = walk_dir(d.path, sub_rel)
-            folder_entries.append(sub_node)
+            if sub_node["children"]:
+                folder_entries.append(sub_node)
 
         for f in files:
             norm_f = normalize_path(f.path)
@@ -200,13 +211,18 @@ def delete_doc(path: str, workspace_dir: str) -> None:
     os.remove(target)
 
 
-def search_workspace(workspace_dir: str, query: str, limit: int = 50) -> list[dict[str, Any]]:
-    """Case-insensitive full-text and title search across Markdown docs in workspace."""
+def search_workspace(
+    workspace_dir: str,
+    query: str,
+    limit: int = 50,
+    allowed_exts: set[str] | None = None,
+) -> list[dict[str, Any]]:
+    """Case-insensitive full-text and title search across allowed docs in current folder."""
     q = (query or "").strip()
     if not q:
         return []
     q_lower = q.lower()
-    scan = scan_workspace(workspace_dir)
+    scan = scan_workspace(workspace_dir, allowed_exts=allowed_exts, recursive=False)
     results: list[dict[str, Any]] = []
 
     for doc in scan["docs"]:

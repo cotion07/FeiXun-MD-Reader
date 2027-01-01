@@ -453,6 +453,49 @@ class TestFileAssociations(unittest.TestCase):
             check_user_choice=False,
         )
         self.assertFalse(any(item["associated"] for item in res3["formats"]))
+        self.assertEqual(file_assoc.get_active_allowed_exts(classes_root=self.classes_root), {".md"})
+
+        file_assoc.apply_associations(
+            [".md", ".txt"],
+            classes_root=self.classes_root,
+            capabilities_root=self.cap_root,
+            registered_apps_key=self.reg_apps_key,
+            notify=False,
+            check_user_choice=False,
+        )
+        self.assertEqual(
+            file_assoc.get_active_allowed_exts(classes_root=self.classes_root),
+            {".md", ".txt"},
+        )
+
+    def test_scan_workspace_strict_non_recursive_and_ext_filter(self) -> None:
+        tmp = tempfile.mkdtemp(prefix="md_strict_scan_")
+        try:
+            for name in ("a.md", "b.markdown", "c.txt", "photo.png", "doc.docx"):
+                with open(os.path.join(tmp, name), "w", encoding="utf-8") as f:
+                    f.write("test")
+            os.makedirs(os.path.join(tmp, "empty_dir"), exist_ok=True)
+            sub_dir = os.path.join(tmp, "sub_with_md")
+            os.makedirs(sub_dir, exist_ok=True)
+            with open(os.path.join(sub_dir, "nested.md"), "w", encoding="utf-8") as f:
+                f.write("# nested")
+
+            # Only .md, no folders, no nested files
+            scan_md = workspace_service.scan_workspace(tmp, allowed_exts={".md"}, recursive=False)
+            self.assertEqual([d["name"] for d in scan_md["docs"]], ["a.md"])
+            self.assertEqual([c["name"] for c in scan_md["tree"]["children"]], ["a.md"])
+
+            # .md + .txt, still no folders and no unrelated formats
+            scan_md_txt = workspace_service.scan_workspace(tmp, allowed_exts={".md", ".txt"}, recursive=False)
+            self.assertEqual(sorted(d["name"] for d in scan_md_txt["docs"]), ["a.md", "c.txt"])
+            self.assertTrue(all(c["type"] == "file" for c in scan_md_txt["tree"]["children"]))
+
+            # Even if recursive=True, empty/unrelated folders are pruned
+            scan_rec = workspace_service.scan_workspace(tmp, allowed_exts={".md"}, recursive=True)
+            folder_names = [c["name"] for c in scan_rec["tree"]["children"] if c["type"] == "folder"]
+            self.assertEqual(folder_names, ["sub_with_md"])
+        finally:
+            shutil.rmtree(tmp, ignore_errors=True)
 
 
 if __name__ == "__main__":
